@@ -1,56 +1,226 @@
 @extends('layouts.app')
 
 @section('content')
-    <section class="direct-chat-page">
-        <a class="item-detail__back" href="{{ url('/items/1') }}"><span aria-hidden="true">&#8592;</span> Back to item report</a>
+    <section class="direct-chat-page"
+        data-direct-chat-root
+        data-socket-url="{{ rtrim($socketUrl, '/') }}"
+        data-token-url="{{ route('chat.token') }}"
+        data-send-url="{{ route('chat.direct.store', $claim) }}"
+        data-room-id="{{ $room->id }}"
+        data-user-id="{{ auth()->id() }}"
+        data-csrf="{{ csrf_token() }}"
+        data-label-you="{{ __('messages.direct_chat.you_label') }}"
+        data-state-connecting="{{ __('messages.group_chat.state_connecting') }}"
+        data-state-live="{{ __('messages.group_chat.state_live') }}"
+        data-state-offline="{{ __('messages.group_chat.state_offline') }}"
+        data-send-failed="{{ __('messages.group_chat.send_failed') }}">
+        <a class="item-detail__back" href="{{ route('items.show', $item) }}"><span aria-hidden="true">&#8592;</span> {{ __('messages.direct_chat.back_to_report') }}</a>
 
         <div class="direct-chat-page__heading">
             <div>
-                <p class="home-kicker">Private conversation</p>
-                <h1>One detail closer to <em>home.</em></h1>
-                <p>Talk privately with the person connected to this report and work out a safe next step.</p>
+                <p class="home-kicker">{{ __('messages.direct_chat.kicker') }}</p>
+                <h1>{!! __('messages.direct_chat.heading') !!}</h1>
+                <p>{{ __('messages.direct_chat.subtitle') }}</p>
             </div>
-            <div class="direct-chat-page__secure"><span aria-hidden="true">&#10003;</span><strong>Private<br>room</strong><small>Only you two can see this.</small></div>
+            <div class="direct-chat-page__secure"><span aria-hidden="true">&#10003;</span><strong>{!! __('messages.direct_chat.private_room_badge') !!}</strong><small>{{ __('messages.direct_chat.only_you_two') }}</small></div>
         </div>
 
         <div class="direct-chat-room">
             <aside class="direct-chat-room__profile">
-                <div class="direct-chat-room__person"><div class="direct-chat-room__avatar">R</div><div><p class="home-kicker">Talking with</p><h2>Riya Patel</h2><span><i></i>Online now</span></div></div>
-                <div class="direct-chat-room__item"><p class="home-kicker">About this report</p><strong>Blue canvas backpack</strong><span>Lost · Riverside station</span><a href="{{ url('/items/1') }}">View report <span aria-hidden="true">&#8594;</span></a></div>
-                <div class="direct-chat-room__safety"><p class="home-kicker">Keep it safe</p><p>Do not share passwords, financial details, or your full address. Meet in a public place.</p></div>
+                <div class="direct-chat-room__person"><div class="direct-chat-room__avatar">{{ mb_strtoupper(mb_substr($otherUser->name, 0, 1)) }}</div><div><p class="home-kicker">{{ __('messages.direct_chat.talking_with') }}</p><h2>{{ $otherUser->name }}</h2><span><i></i>{{ __('messages.direct_chat.online_now') }}</span></div></div>
+                <div class="direct-chat-room__item"><p class="home-kicker">{{ __('messages.direct_chat.about_this_report') }}</p><strong>{{ $item->title }}</strong><span>{{ __('messages.status.' . $item->type->value) }} · {{ $item->location }}</span><a href="{{ route('items.show', $item) }}">{{ __('messages.direct_chat.view_report') }} <span aria-hidden="true">&#8594;</span></a></div>
+                <div class="direct-chat-room__safety"><p class="home-kicker">{{ __('messages.direct_chat.keep_it_safe') }}</p><p>{{ __('messages.direct_chat.safety_note') }}</p></div>
             </aside>
 
-            <section class="direct-chat-room__conversation" aria-label="Private chat with Riya Patel">
-                <header class="direct-chat-room__header"><div><p class="home-kicker">Claim conversation</p><h2>Blue canvas backpack</h2></div><span class="direct-chat-room__secure-label"><span aria-hidden="true">&#128274;</span> Private</span></header>
+            <section class="direct-chat-room__conversation" aria-label="{{ __('messages.direct_chat.conversation_aria', ['name' => $otherUser->name]) }}">
+                <header class="direct-chat-room__header"><div><p class="home-kicker">{{ __('messages.direct_chat.claim_conversation') }}</p><h2>{{ $item->title }}</h2></div><span class="direct-chat-room__secure-label"><span aria-hidden="true">&#128274;</span> {{ __('messages.direct_chat.private_label') }}</span></header>
                 <div class="direct-chat-messages" data-direct-messages aria-live="polite">
-                    <p class="direct-chat-messages__date">Today · 10:35 AM</p>
-                    <div class="direct-chat-message direct-chat-message--received"><span class="direct-chat-message__avatar">R</span><div><strong>Riya <small>10:35 AM</small></strong><p>Hi Jane, I think I may have seen your backpack near platform two.</p></div></div>
-                    <div class="direct-chat-message direct-chat-message--sent"><span class="direct-chat-message__avatar direct-chat-message__avatar--lime">J</span><div><strong>You <small>10:37 AM</small></strong><p>That sounds promising. It has a stitched sun patch on the front pocket.</p></div></div>
-                    <div class="direct-chat-message direct-chat-message--received"><span class="direct-chat-message__avatar">R</span><div><strong>Riya <small>10:38 AM</small></strong><p>Yes, I remember that detail. I can leave it with the station desk if that feels safe.</p></div></div>
+                    @if ($messages->isEmpty())
+                        <p class="direct-chat-messages__date" data-chat-empty>{{ __('messages.group_chat.empty') }}</p>
+                    @else
+                        <p class="direct-chat-messages__date">{{ __('messages.group_chat.latest') }}</p>
+                        @foreach ($messages as $m)
+                            @php
+                                $mine = $m->user_id === auth()->id();
+                                $avatarMod = $mine ? ' direct-chat-message__avatar--lime' : '';
+                            @endphp
+                            <div class="direct-chat-message {{ $mine ? 'direct-chat-message--sent' : 'direct-chat-message--received' }}" data-message-id="{{ $m->id }}" data-user-id="{{ $m->user_id }}"><span class="direct-chat-message__avatar{{ $avatarMod }}">{{ mb_strtoupper(mb_substr($m->user->name, 0, 1)) }}</span><div><strong>{{ $mine ? __('messages.direct_chat.you_label') : $m->user->name }} <small data-chat-time="{{ $m->created_at->toIso8601String() }}">{{ $m->created_at->format('g:i A') }}</small></strong><p>{{ $m->body }}</p></div></div>
+                        @endforeach
+                    @endif
                 </div>
-                <form class="direct-chat-composer" data-direct-form><label class="sr-only" for="direct-message">Write a private message</label><input id="direct-message" type="text" placeholder="Write a private message..." autocomplete="off" data-direct-input><button type="submit" aria-label="Send private message">&#8593;</button></form>
-                <p class="direct-chat-room__preview-note">Frontend preview · real-time messaging will connect later</p>
+                <form class="direct-chat-composer" data-direct-form><label class="sr-only" for="direct-message">{{ __('messages.direct_chat.write_label') }}</label><input id="direct-message" type="text" placeholder="{{ __('messages.direct_chat.write_placeholder') }}" autocomplete="off" maxlength="1000" data-direct-input required><button type="submit" aria-label="{{ __('messages.direct_chat.send_aria') }}">&#8593;</button></form>
+                <p class="direct-chat-room__preview-note" data-chat-state>{{ __('messages.group_chat.state_connecting') }}</p>
             </section>
         </div>
     </section>
 
+    <script src="{{ rtrim($socketUrl, '/') }}/socket.io/socket.io.js"></script>
     <script>
         (() => {
-            const form = document.querySelector('[data-direct-form]');
-            const input = document.querySelector('[data-direct-input]');
-            const messages = document.querySelector('[data-direct-messages]');
-            if (!form || !input || !messages) return;
-            form.addEventListener('submit', (event) => {
-                event.preventDefault();
-                const message = input.value.trim();
-                if (!message) return;
-                const item = document.createElement('div');
-                item.className = 'direct-chat-message direct-chat-message--sent';
-                item.innerHTML = '<span class="direct-chat-message__avatar direct-chat-message__avatar--lime">J</span><div><strong>You <small>Just now</small></strong><p></p></div>';
-                item.querySelector('p').textContent = message;
-                messages.appendChild(item);
-                input.value = '';
+            const root = document.querySelector('[data-direct-chat-root]');
+            if (!root) return;
+
+            const socketUrl = root.getAttribute('data-socket-url');
+            const tokenUrl = root.getAttribute('data-token-url');
+            const sendUrl = root.getAttribute('data-send-url');
+            const roomId = Number(root.getAttribute('data-room-id'));
+            const userId = Number(root.getAttribute('data-user-id'));
+            const csrf = root.getAttribute('data-csrf');
+            const labelYou = root.getAttribute('data-label-you');
+            const stateConnecting = root.getAttribute('data-state-connecting');
+            const stateLive = root.getAttribute('data-state-live');
+            const stateOffline = root.getAttribute('data-state-offline');
+            const sendFailedText = root.getAttribute('data-send-failed');
+
+            const messages = root.querySelector('[data-direct-messages]');
+            const form = root.querySelector('[data-direct-form]');
+            const input = root.querySelector('[data-direct-input]');
+            const stateLine = root.querySelector('[data-chat-state]');
+            const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+
+            const formatTime = (isoString) => {
+                try {
+                    const date = new Date(isoString);
+                    return isNaN(date.getTime()) ? '' : date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                } catch {
+                    return '';
+                }
+            };
+
+            const formatTimes = () => {
+                if (!messages) return;
+                messages.querySelectorAll('[data-chat-time]').forEach((el) => {
+                    const val = el.getAttribute('data-chat-time');
+                    if (val) {
+                        const formatted = formatTime(val);
+                        if (formatted) el.textContent = formatted;
+                    }
+                });
                 messages.scrollTop = messages.scrollHeight;
+            };
+
+            formatTimes();
+
+            const addMessage = (m) => {
+                if (!m || !messages) return;
+                if (document.querySelector('[data-message-id="' + m.id + '"]')) return;
+
+                const emptyEl = messages.querySelector('[data-chat-empty]');
+                if (emptyEl) {
+                    emptyEl.remove();
+                }
+
+                const isMine = Number(m.user?.id) === userId;
+                const msgUserId = Number(m.user?.id);
+
+                const item = document.createElement('div');
+                item.className = 'direct-chat-message ' + (isMine ? 'direct-chat-message--sent' : 'direct-chat-message--received');
+                item.setAttribute('data-message-id', m.id);
+                item.setAttribute('data-user-id', msgUserId);
+
+                const avatar = document.createElement('span');
+                avatar.className = 'direct-chat-message__avatar' + (isMine ? ' direct-chat-message__avatar--lime' : '');
+                const authorName = m.user?.name || '';
+                avatar.textContent = authorName.charAt(0).toUpperCase();
+
+                const contentWrap = document.createElement('div');
+                const strong = document.createElement('strong');
+                strong.textContent = (isMine ? labelYou : authorName) + ' ';
+
+                const small = document.createElement('small');
+                small.setAttribute('data-chat-time', m.created_at);
+                small.textContent = formatTime(m.created_at);
+                strong.appendChild(small);
+
+                const p = document.createElement('p');
+                p.textContent = m.body;
+
+                contentWrap.appendChild(strong);
+                contentWrap.appendChild(p);
+
+                item.appendChild(avatar);
+                item.appendChild(contentWrap);
+
+                messages.appendChild(item);
+                messages.scrollTop = messages.scrollHeight;
+            };
+
+            if (form && input) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const body = input.value.trim();
+                    if (!body) return;
+
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    fetch(sendUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ body }),
+                    })
+                    .then((res) => {
+                        if (res.status === 201) {
+                            return res.json().then((json) => {
+                                addMessage(json.message);
+                                input.value = '';
+                            });
+                        } else if (res.status === 422) {
+                            return res.json().then((json) => {
+                                if (stateLine && json.errors && json.errors.body && json.errors.body[0]) {
+                                    stateLine.textContent = json.errors.body[0];
+                                }
+                            });
+                        } else {
+                            if (stateLine) stateLine.textContent = sendFailedText;
+                        }
+                    })
+                    .catch(() => {
+                        if (stateLine) stateLine.textContent = sendFailedText;
+                    })
+                    .finally(() => {
+                        if (submitBtn) submitBtn.disabled = false;
+                    });
+                });
+            }
+
+            if (typeof io === 'undefined') {
+                if (stateLine) stateLine.textContent = stateOffline;
+                return;
+            }
+
+            const socket = io(socketUrl, {
+                auth: (cb) => {
+                    fetch(tokenUrl, {
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin',
+                    })
+                    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('token'))))
+                    .then((d) => cb({ token: d.token }))
+                    .catch(() => cb({}));
+                },
+            });
+
+            socket.on('connect', () => {
+                socket.emit('join', Number(roomId));
+                if (stateLine) stateLine.textContent = stateLive;
+            });
+
+            socket.on('message', (msg) => {
+                addMessage(msg);
+            });
+
+            socket.on('connect_error', () => {
+                if (stateLine) stateLine.textContent = stateOffline;
+            });
+
+            socket.on('disconnect', () => {
+                if (stateLine) stateLine.textContent = stateOffline;
             });
         })();
     </script>

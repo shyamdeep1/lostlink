@@ -3,81 +3,85 @@
 @section('content')
     <section class="report-hero">
         <div>
-            <p class="home-kicker">Help it find its way home</p>
-            <h1>Tell us about the thing you <em>lost.</em></h1>
-            <p class="report-hero__copy">A few thoughtful details can help someone recognise your item and make the right connection.</p>
+            <p class="home-kicker">{{ __('messages.create_item.lost_hero_kicker') }}</p>
+            <h1>{!! __('messages.create_item.lost_hero_title') !!}</h1>
+            <p class="report-hero__copy">{{ __('messages.create_item.lost_hero_copy') }}</p>
         </div>
-        <div class="report-hero__step" aria-label="Report progress">
+        <div class="report-hero__step" aria-label="{{ __('messages.create_item.report_progress_aria') }}">
             <strong>01</strong>
-            <span>of 03</span>
+            <span>{{ __('messages.create_item.of_steps') }}</span>
             <i></i>
-            <small>Start with the<br>details you remember.</small>
+            <small>{!! __('messages.create_item.lost_step_tip') !!}</small>
         </div>
     </section>
 
     <section class="report-form-section" aria-labelledby="report-form-title">
         <div class="report-form-intro">
-            <p class="home-kicker">Lost item report</p>
-            <h2 id="report-form-title">The more you share, the easier it is to recognise.</h2>
-            <p>This form is a frontend preview. Your report will connect to the LostLink community once the backend is ready.</p>
+            <p class="home-kicker">{{ __('messages.create_item.lost_form_kicker') }}</p>
+            <h2 id="report-form-title">{{ __('messages.create_item.lost_form_title') }}</h2>
+            <p>{{ __('messages.create_item.preview_note') }}</p>
             <div class="report-form-intro__tip">
                 <span aria-hidden="true">&#10003;</span>
-                <p><strong>Helpful detail</strong><br>Think about colour, markings, and where you last saw it.</p>
+                <p><strong>{{ __('messages.create_item.helpful_detail') }}</strong><br>{{ __('messages.create_item.lost_tip_body') }}</p>
             </div>
         </div>
 
-        <form class="report-form" action="#" method="post" onsubmit="return false;">
-            <div class="report-form__progress" aria-label="Form progress">
-                <span class="report-form__progress--active">01 Item</span>
-                <span>02 Place</span>
-                <span>03 Contact</span>
+        <form class="report-form" action="{{ route('items.store.lost') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div class="report-form__progress" aria-label="{{ __('messages.create_item.form_progress_aria') }}">
+                <span class="report-form__progress--active">{{ __('messages.create_item.step_1_label') }}</span>
+                <span>{{ __('messages.create_item.step_2_label') }}</span>
+                <span>{{ __('messages.create_item.step_3_label') }}</span>
             </div>
 
             <div class="report-form__field-group">
-                <label for="lost-item-name">What did you lose?</label>
-                <input id="lost-item-name" name="item_name" type="text" placeholder="e.g. Blue canvas backpack">
+                <label for="lost-item-name">{{ __('messages.items.what_lost') }}</label>
+                <input id="lost-item-name" name="title" type="text" value="{{ old('title') }}" placeholder="{{ __('messages.create_item.lost_title_placeholder') }}">
+                @error('title') <p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p> @enderror
             </div>
 
             <div class="report-form__two-col">
                 <div class="report-form__field-group">
-                    <label for="lost-item-category">Category</label>
-                    <select id="lost-item-category" name="category">
-                        <option value="" selected disabled>Choose one</option>
-                        <option>Personal item</option>
-                        <option>Technology</option>
-                        <option>Keys</option>
-                        <option>Clothing</option>
-                        <option>Accessories</option>
-                        <option>Other</option>
+                    <label for="lost-item-category">{{ __('messages.items.category') }}</label>
+                    <select id="lost-item-category" name="category_id">
+                        <option value="" selected disabled>{{ __('messages.items.choose_category') }}</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" @selected((int) old('category_id') === $category->id)>{{ $category->display_name }}</option>
+                        @endforeach
                     </select>
+                    @error('category_id') <p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p> @enderror
                 </div>
                 <div class="report-form__field-group">
-                    <label for="lost-item-date">When did you lose it?</label>
-                    <input id="lost-item-date" name="lost_date" type="date">
+                    <label for="lost-item-date">{{ __('messages.items.lost_date') }}</label>
+                    <input id="lost-item-date" name="date_occurred" type="date" value="{{ old('date_occurred') }}">
+                    @error('date_occurred') <p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p> @enderror
                 </div>
             </div>
 
             <div class="report-form__field-group">
-                <label for="lost-item-place">Where did you last see it?</label>
-                <input id="lost-item-place" name="location" type="text" placeholder="e.g. Riverside station, platform 2">
+                <label for="lost-item-place">{{ __('messages.items.location_lost') }}</label>
+                <input id="lost-item-place" name="location" type="text" value="{{ old('location') }}" placeholder="{{ __('messages.create_item.lost_location_placeholder') }}">
+                @error('location') <p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p> @enderror
             </div>
 
             <div class="report-form__field-group">
-                <label for="lost-item-description">What should people look for?</label>
-                <textarea id="lost-item-description" name="description" rows="4" placeholder="Add colour, size, markings, or anything distinctive..."></textarea>
+                <label for="lost-item-description">{{ __('messages.items.description_lost') }}</label>
+                <textarea id="lost-item-description" name="description" rows="4" placeholder="{{ __('messages.create_item.lost_desc_placeholder') }}">{{ old('description') }}</textarea>
+                @error('description') <p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p> @enderror
             </div>
 
             <div class="report-form__upload">
                 <label for="lost-item-image">
                     <span class="report-form__upload-icon" aria-hidden="true">&#43;</span>
-                    <span><strong>Add a photo</strong><small>A clear image can make a big difference · JPG or PNG</small></span>
+                    <span><strong>{{ __('messages.items.add_photo') }}</strong><small>{{ __('messages.create_item.upload_subtitle') }}</small></span>
                 </label>
                 <input id="lost-item-image" name="image" type="file" accept="image/png,image/jpeg">
+                @error('image') <p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p> @enderror
             </div>
 
             <div class="report-form__actions">
-                <a class="home-text-link" href="{{ url('/items') }}">Back to reports <span aria-hidden="true">&#8592;</span></a>
-                <button class="home-button home-button--dark" type="submit">Continue <span aria-hidden="true">&#8594;</span></button>
+                <a class="home-text-link" href="{{ route('items.index') }}">{{ __('messages.actions.back_reports') }} <span aria-hidden="true">&#8592;</span></a>
+                <button class="home-button home-button--dark" type="submit">{{ __('messages.actions.continue') }} <span aria-hidden="true">&#8594;</span></button>
             </div>
         </form>
     </section>

@@ -1,36 +1,44 @@
 @extends('layouts.guest')
 
-@section('title', 'Reset your password · LostLink')
+@section('title', __('messages.forgot_password.page_title'))
 
 @section('content')
 	<section class="recovery-page">
 		<div class="recovery-page__intro">
-			<p class="home-kicker">A small reset</p>
-			<h1>Let’s get you back to the things worth <em>finding.</em></h1>
-			<p class="recovery-page__copy">Enter the email address connected to your LostLink account and we will help you find your way back in.</p>
+			<p class="home-kicker">{{ __('messages.forgot_password.kicker') }}</p>
+			<h1>{!! __('messages.forgot_password.hero_title') !!}</h1>
+			<p class="recovery-page__copy">{{ __('messages.forgot_password.hero_copy') }}</p>
 
 			<div class="recovery-page__marker" aria-hidden="true">
 				<span>01</span>
 				<i></i>
-				<strong>Take a breath.<br><em>Start again.</em></strong>
+				<strong>{!! __('messages.forgot_password.marker') !!}</strong>
 			</div>
 		</div>
 
 		<div class="recovery-card">
 			<div class="recovery-card__heading">
-				<p class="home-kicker">Forgot your password?</p>
-				<h2>It happens.</h2>
-				<p>We will send a reset link to your inbox.</p>
+				<p class="home-kicker">{{ __('messages.forgot_password.heading_kicker') }}</p>
+				<h2>{{ __('messages.forgot_password.heading_title') }}</h2>
+				<p>{{ __('messages.auth.password_reset_note') }}</p>
 			</div>
 
-			<form class="recovery-form" action="#" method="post" onsubmit="return false;">
-				<label for="recovery-email">Email address</label>
-				<input id="recovery-email" name="email" type="email" placeholder="jane@example.com" autocomplete="email">
+			@if (session('status'))
+				<p style="color:#067647;font-size:.875rem;margin:0 0 1rem">{{ session('status') }}</p>
+			@endif
 
-				<button class="home-button home-button--dark" type="submit">Send reset link <span aria-hidden="true">&#8599;</span></button>
+			<form class="recovery-form" method="POST" action="{{ route('password.email') }}">
+				@csrf
+				<label for="recovery-email">{{ __('messages.auth.email') }}</label>
+				<input id="recovery-email" name="email" type="email" value="{{ old('email') }}" placeholder="jane@example.com" autocomplete="email">
+				@error('email')
+					<p style="color:#b42318;font-size:.875rem;margin:.25rem 0 0">{{ $message }}</p>
+				@enderror
+
+				<button class="home-button home-button--dark" type="submit">{{ __('messages.auth.send_reset_link') }} <span aria-hidden="true">&#8599;</span></button>
 			</form>
 
-			<p class="recovery-card__back"><a href="{{ url('/login') }}"><span aria-hidden="true">&#8592;</span> Back to sign in</a></p>
+			<p class="recovery-card__back"><a href="{{ route('login') }}"><span aria-hidden="true">&#8592;</span> {{ __('messages.forgot_password.back_to_sign_in') }}</a></p>
 		</div>
 	</section>
 @endsection

@@ -1,63 +1,99 @@
 @extends('layouts.admin')
 
-@section('title', 'Admin dashboard · LostLink')
+@section('title', __('messages.admin.dashboard_title_tag'))
 
 @section('content')
     <section class="admin-dashboard">
         <div class="admin-dashboard__heading">
             <div>
-                <p class="home-kicker">LostLink administration</p>
-                <h1>Keep the community <em>moving well.</em></h1>
-                <p>Review reports, support members, and help good connections happen safely.</p>
+                <p class="home-kicker">{{ __('messages.admin.administration_kicker') }}</p>
+                <h1>{!! __('messages.admin.dashboard_heading') !!}</h1>
+                <p>{{ __('messages.admin.dashboard_subtitle') }}</p>
             </div>
-            <div class="admin-dashboard__status"><i></i><strong>Live</strong><span>moderation<br>workspace</span></div>
+            <div class="admin-dashboard__status"><i></i><strong>{{ __('messages.admin.live_badge') }}</strong><span>{!! __('messages.admin.moderation_workspace') !!}</span></div>
         </div>
 
         <div class="admin-dashboard__layout">
             <aside class="admin-sidebar">
-                <p class="admin-sidebar__label">Workspace</p>
-                <a class="admin-sidebar__link admin-sidebar__link--active" href="{{ url('/admin/dashboard') }}"><span aria-hidden="true">&#9632;</span>Overview</a>
-                <a class="admin-sidebar__link" href="{{ url('/admin/posts') }}"><span aria-hidden="true">&#9633;</span>Posts <b>12</b></a>
-                <a class="admin-sidebar__link" href="{{ url('/admin/users') }}"><span aria-hidden="true">&#9679;</span>Users</a>
-                <a class="admin-sidebar__link" href="#activity"><span aria-hidden="true">&#8599;</span>Activity</a>
-                <p class="admin-sidebar__label admin-sidebar__label--second">Quick links</p>
-                <a class="admin-sidebar__link" href="{{ url('/items') }}"><span aria-hidden="true">&#9906;</span>View public board</a>
-                <a class="admin-sidebar__link" href="{{ url('/') }}"><span aria-hidden="true">&#8592;</span>Back to website</a>
-                <div class="admin-sidebar__admin"><span>A</span><div><strong>Admin account</strong><small>Super admin</small></div></div>
+                <p class="admin-sidebar__label">{{ __('messages.admin.workspace_label') }}</p>
+                <a class="admin-sidebar__link admin-sidebar__link--active" href="{{ route('admin.dashboard') }}"><span aria-hidden="true">&#9632;</span>{{ __('messages.admin.overview') }}</a>
+                <a class="admin-sidebar__link" href="{{ route('admin.posts.index') }}"><span aria-hidden="true">&#9633;</span>{{ __('messages.admin.posts') }} @if ($attentionCount > 0)<b>{{ $attentionCount }}</b>@endif</a>
+                <a class="admin-sidebar__link" href="{{ route('admin.users.index') }}"><span aria-hidden="true">&#9679;</span>{{ __('messages.admin.users') }}</a>
+                <a class="admin-sidebar__link" href="#activity"><span aria-hidden="true">&#8599;</span>{{ __('messages.admin.activity') }}</a>
+                <p class="admin-sidebar__label admin-sidebar__label--second">{{ __('messages.admin.quick_links') }}</p>
+                <a class="admin-sidebar__link" href="{{ route('items.index') }}"><span aria-hidden="true">&#9906;</span>{{ __('messages.admin.view_public_board') }}</a>
+                <a class="admin-sidebar__link" href="{{ route('home') }}"><span aria-hidden="true">&#8592;</span>{{ __('messages.admin.back_to_website') }}</a>
+                <div class="admin-sidebar__admin"><span>{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><div><strong>{{ auth()->user()->name }}</strong><small>{{ __('messages.admin.super_admin') }}</small></div></div>
             </aside>
 
             <div class="admin-dashboard__content">
-                <div class="admin-stats" aria-label="Administration summary">
-                    <div><span>Reports today</span><strong>18</strong><small class="admin-stat-up">+12% this week</small></div>
-                    <div><span>Awaiting review</span><strong>12</strong><small>Needs attention</small></div>
-                    <div><span>Active members</span><strong>1,284</strong><small class="admin-stat-up">+38 this week</small></div>
-                    <div><span>Connections made</span><strong>86</strong><small>This month</small></div>
+                <div class="admin-stats" aria-label="{{ __('messages.admin.stats_aria') }}">
+                    <div><span>{{ __('messages.admin.reports_today') }}</span><strong>{{ $reportsToday }}</strong><small class="admin-stat-up">{{ __('messages.admin.this_week_count', ['count' => $reportsWeek]) }}</small></div>
+                    <div><span>{{ __('messages.admin.awaiting_review') }}</span><strong>{{ $attentionCount }}</strong><small>{{ __('messages.admin.needs_attention') }}</small></div>
+                    <div><span>{{ __('messages.admin.active_members') }}</span><strong>{{ number_format($activeMembers) }}</strong><small class="admin-stat-up">{{ __('messages.admin.joined_this_week', ['count' => $newMembersWeek]) }}</small></div>
+                    <div><span>{{ __('messages.admin.connections_made') }}</span><strong>{{ $connectionsMonth }}</strong><small>{{ __('messages.admin.this_month') }}</small></div>
                 </div>
 
                 <section class="admin-overview-grid" id="activity">
                     <div class="admin-panel admin-panel--chart">
-                        <div class="admin-panel__heading"><div><p class="home-kicker">Community pulse</p><h2>Reports this week.</h2></div><span>Last 7 days</span></div>
-                        <div class="admin-chart" aria-label="Reports this week chart"><div><i style="height: 42%"></i><small>Mon</small></div><div><i style="height: 61%"></i><small>Tue</small></div><div><i style="height: 49%"></i><small>Wed</small></div><div><i style="height: 75%"></i><small>Thu</small></div><div><i style="height: 58%"></i><small>Fri</small></div><div><i style="height: 88%"></i><small>Sat</small></div><div><i style="height: 70%"></i><small>Sun</small></div></div>
+                        <div class="admin-panel__heading"><div><p class="home-kicker">{{ __('messages.admin.community_pulse') }}</p><h2>{{ __('messages.admin.reports_this_week') }}</h2></div><span>{{ __('messages.admin.last_7_days') }}</span></div>
+                        <div class="admin-chart" aria-label="{{ __('messages.admin.reports_chart_aria') }}">
+                            @foreach ($chart as $bar)
+                                <div><i style="height: {{ $bar['height'] }}%" title="{{ $bar['count'] }}"></i><small>{{ $bar['label'] }}</small></div>
+                            @endforeach
+                        </div>
                     </div>
                     <div class="admin-panel admin-panel--health">
-                        <div class="admin-panel__heading"><div><p class="home-kicker">Platform health</p><h2>Good signs.</h2></div><span class="admin-health-dot">Live</span></div>
-                        <div class="admin-health"><div><strong>94%</strong><span>Reports with useful details</span></div><div><strong>78%</strong><span>Replies within one day</span></div></div>
-                        <p class="admin-panel__note"><span aria-hidden="true">&#10003;</span> The community is responding well this week.</p>
+                        <div class="admin-panel__heading"><div><p class="home-kicker">{{ __('messages.admin.platform_health') }}</p><h2>{{ __('messages.admin.good_signs') }}</h2></div><span class="admin-health-dot">{{ __('messages.admin.live_badge') }}</span></div>
+                        <div class="admin-health"><div><strong>{{ $resolvedPct }}%</strong><span>{{ __('messages.admin.reports_resolved_pct') }}</span></div><div><strong>{{ $answeredPct }}%</strong><span>{{ __('messages.admin.claims_answered_pct') }}</span></div></div>
+                        <p class="admin-panel__note"><span aria-hidden="true">&#10003;</span> {{ __('messages.admin.community_responding_well') }}</p>
                     </div>
                 </section>
 
                 <section class="admin-panel admin-panel--queue" id="posts">
-                    <div class="admin-panel__heading"><div><p class="home-kicker">Moderation queue</p><h2>Posts waiting for a closer look.</h2></div><a href="#">View all <span aria-hidden="true">&#8594;</span></a></div>
+                    <div class="admin-panel__heading"><div><p class="home-kicker">{{ __('messages.admin.moderation_queue') }}</p><h2>{{ __('messages.admin.posts_waiting') }}</h2></div><a href="{{ route('admin.posts.index') }}">{{ __('messages.admin.view_all') }} <span aria-hidden="true">&#8594;</span></a></div>
                     <div class="admin-queue">
-                        <div class="admin-queue__row"><span class="admin-queue__icon admin-queue__icon--lost">L</span><div><strong>Red leather purse</strong><small>Lost · Submitted 12 min ago by Maya K.</small></div><span class="admin-queue__tag">Review</span><button type="button" aria-label="Review Red leather purse">&#8599;</button></div>
-                        <div class="admin-queue__row"><span class="admin-queue__icon admin-queue__icon--found">F</span><div><strong>Silver keyring</strong><small>Found · Submitted 24 min ago by Marco D.</small></div><span class="admin-queue__tag">Review</span><button type="button" aria-label="Review Silver keyring">&#8599;</button></div>
-                        <div class="admin-queue__row"><span class="admin-queue__icon admin-queue__icon--flagged">!</span><div><strong>Blue sports watch</strong><small>Reported · Flagged by community member</small></div><span class="admin-queue__tag admin-queue__tag--flagged">Flagged</span><button type="button" aria-label="Review Blue sports watch">&#8599;</button></div>
+                        @forelse ($queue as $item)
+                            <div class="admin-queue__row">
+                                <span class="admin-queue__icon {{ $item->open_reports_count > 0 ? 'admin-queue__icon--flagged' : ($item->type->value === 'lost' ? 'admin-queue__icon--lost' : 'admin-queue__icon--found') }}">{{ $item->open_reports_count > 0 ? '!' : ($item->type->value === 'lost' ? 'L' : 'F') }}</span>
+                                <div>
+                                    <strong>{{ $item->title }}</strong>
+                                    <small>
+                                        @if ($item->open_reports_count > 0)
+                                            {{ __('messages.admin.flagged_by_line', ['count' => $item->open_reports_count, 'name' => $item->user->name]) }}
+                                        @else
+                                            {{ __('messages.admin.submitted_by_line', ['type' => __('messages.status.' . $item->type->value), 'time' => $item->created_at->diffForHumans(), 'name' => $item->user->name]) }}
+                                        @endif
+                                    </small>
+                                </div>
+                                <span class="admin-queue__tag {{ $item->open_reports_count > 0 ? 'admin-queue__tag--flagged' : '' }}">{{ $item->open_reports_count > 0 ? __('messages.admin.flagged') : __('messages.admin.review_tag') }}</span>
+                                <form method="GET" action="{{ route('admin.posts.index') }}" style="margin:0">
+                                    <input type="hidden" name="status" value="{{ $item->open_reports_count > 0 ? 'flagged' : 'pending' }}">
+                                    <button type="submit" aria-label="{{ __('messages.admin.review_item_aria', ['title' => $item->title]) }}">&#8599;</button>
+                                </form>
+                            </div>
+                        @empty
+                            <p style="color:#667085;font-size:.9375rem;margin:0">{{ __('messages.admin.nothing_waiting') }}</p>
+                        @endforelse
                     </div>
                 </section>
 
                 <section class="admin-panel admin-panel--users" id="users">
-                    <div class="admin-panel__heading"><div><p class="home-kicker">Member activity</p><h2>Keep an eye on the people helping.</h2></div><a href="{{ url('/admin/users') }}">Manage users <span aria-hidden="true">&#8594;</span></a></div>
-                    <div class="admin-user-list"><div><span class="admin-user-list__avatar">R</span><span><strong>Riya Patel</strong><small>Posted a found item · 5 min ago</small></span><b class="admin-user-list__online">Active</b></div><div><span class="admin-user-list__avatar admin-user-list__avatar--green">J</span><span><strong>James Wilson</strong><small>Updated a lost report · 18 min ago</small></span><b class="admin-user-list__online">Active</b></div><div><span class="admin-user-list__avatar admin-user-list__avatar--plain">M</span><span><strong>Maya Khan</strong><small>Joined LostLink · 42 min ago</small></span><b class="admin-user-list__online">New</b></div></div>
+                    <div class="admin-panel__heading"><div><p class="home-kicker">{{ __('messages.admin.member_activity') }}</p><h2>{{ __('messages.admin.keep_eye_people') }}</h2></div><a href="{{ route('admin.users.index') }}">{{ __('messages.admin.manage_users') }} <span aria-hidden="true">&#8594;</span></a></div>
+                    <div class="admin-user-list">
+                        @forelse ($activity as $row)
+                            <div>
+                                <span class="admin-user-list__avatar{{ $loop->index === 1 ? ' admin-user-list__avatar--green' : ($loop->index === 2 ? ' admin-user-list__avatar--plain' : '') }}">{{ mb_strtoupper(mb_substr($row['name'], 0, 1)) }}</span>
+                                <span>
+                                    <strong>{{ $row['name'] }}</strong>
+                                    <small>{{ $row['text'] }} · {{ $row['at']->diffForHumans() }}</small>
+                                </span>
+                                <b class="admin-user-list__online">{{ $row['label'] }}</b>
+                            </div>
+                        @empty
+                            <p style="color:#667085;font-size:.9375rem;margin:0">{{ __('messages.admin.no_recent_activity') }}</p>
+                        @endforelse
+                    </div>
                 </section>
             </div>
         </div>

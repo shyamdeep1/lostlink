@@ -14,7 +14,7 @@
 @endphp
 
 <article class="item-card item-card--{{ $status }}">
-	<a class="item-card__link" href="{{ $href }}" aria-label="View {{ $statusLabel }} item: {{ $title }}">
+	<a class="item-card__link" href="{{ $href }}" aria-label="{{ __('messages.item_card.view_item', ['status' => __('messages.items.' . $status), 'title' => $title]) }}">
 		<div class="item-card__image-wrap">
 			@if ($image)
 				<img class="item-card__image" src="{{ $image }}" alt="{{ $title }}">
@@ -22,10 +22,10 @@
 				<div class="item-card__placeholder" aria-hidden="true">
 					<span class="item-card__placeholder-shape"></span>
 					<span class="item-card__placeholder-line"></span>
-					<span class="item-card__placeholder-label">Image<br>coming soon</span>
+					<span class="item-card__placeholder-label">{!! __('messages.item_card.image_coming_soon') !!}</span>
 				</div>
 			@endif
-			<span class="item-card__status">{{ $statusLabel }}</span>
+			<span class="item-card__status">{{ __('messages.items.' . $status) }}</span>
 			<span class="item-card__arrow" aria-hidden="true">&#8599;</span>
 		</div>
 
